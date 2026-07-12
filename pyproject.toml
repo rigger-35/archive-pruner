@@ -1,0 +1,6 @@
+[project]
+name = "archive-pruner"
+version = "0.1.0"
+description = "Delete old archive files by age while keeping the newest ones"
+requires-python = ">=3.9"
+authors = [{ name = "C. Moreau" }]
