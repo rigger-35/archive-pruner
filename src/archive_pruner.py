@@ -85,3 +85,27 @@ def select(candidates, older_than_seconds, keep, now=None):
         if item.mtime < cutoff:
             doomed.append(item)
     return doomed
+
+
+def prune(root, older_than, keep, dry_run=False, patterns=ARCHIVE_PATTERNS, now=None):
+    if keep < 0:
+        raise PruneError("--keep cannot be negative")
+    if isinstance(older_than, str):
+        seconds = parse_duration(older_than)
+    else:
+        seconds = int(older_than)
+    candidates = build_candidates(collect(root, patterns))
+    doomed = select(candidates, seconds, keep, now=now)
+    report = {
+        "scanned": len(candidates),
+        "matched": len(doomed),
+        "bytes": 0,
+        "dry_run": dry_run,
+        "removed": [],
+    }
+    for candidate in doomed:
+        if not dry_run:
+            candidate.path.unlink()
+        report["bytes"] += candidate.size
+        report["removed"].append(candidate.as_dict())
+    return report
