@@ -109,3 +109,45 @@ def prune(root, older_than, keep, dry_run=False, patterns=ARCHIVE_PATTERNS, now=
         report["bytes"] += candidate.size
         report["removed"].append(candidate.as_dict())
     return report
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(
+        prog="archive-pruner",
+        description="Delete old archives while keeping the newest ones.",
+    )
+    parser.add_argument("root", help="directory that holds the archive files")
+    parser.add_argument("--older-than", default="30d", help="age threshold such as 30d, 12h or 90m")
+    parser.add_argument("--keep", type=int, default=3, help="how many of the newest archives to protect")
+    parser.add_argument("--dry-run", action="store_true", help="report what would go without deleting")
+    parser.add_argument("--json", action="store_true", help="print the report as JSON")
+    return parser
+
+
+def format_report(report):
+    lines = [f"scanned {report['scanned']} archive(s), matched {report['matched']}"]
+    verb = "would remove" if report["dry_run"] else "removed"
+    for item in report["removed"]:
+        lines.append(f"{verb} {item['path']} ({item['size']} bytes)")
+    if report["dry_run"]:
+        lines.append("dry run, nothing was deleted")
+    return "\n".join(lines)
+
+
+def main(argv=None):
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        report = prune(args.root, args.older_than, args.keep, dry_run=args.dry_run)
+    except PruneError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return EXIT_USAGE
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(format_report(report))
+    return EXIT_OK
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
