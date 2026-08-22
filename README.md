@@ -38,4 +38,5 @@ for cron logs or a small wrapper script.
 
     python -m unittest discover -s tests
 
-Pure stdlib, so there is nothing to install first.
+Pure stdlib, so there is nothing to install first. The tests build throwaway
+directories under the system temp path and never touch real backups.
